@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Simulador RA | Gestión de Información Digital</title>
+  <style>
+    :root {
+      --bg: #eef4f8;
+      --bg-2: #f8fbfd;
+      --panel: rgba(255, 255, 255, 0.82);
+      --panel-solid: #ffffff;
+      --text: #172231;
+      --muted: #647286;
+      --line: rgba(112, 129, 151, 0.22);
+      --primary: #2d7ff9;
+      --primary-2: #00a7a7;
+      --accent: #ffb84d;
+      --good: #18a76b;
+      --warn: #e59d18;
+      --bad: #e34a5f;
+      --shadow: 0 22px 60px rgba(41, 55, 73, 0.15);
+      --soft-shadow: 0 12px 34px rgba(41, 55, 73, 0.11);
+      --radius: 8px;
+      --radius-lg: 14px;
+      --speed: 220ms;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+
+    body.dark {
+      --bg: #101822;
+      --bg-2: #121e2a;
+      --panel: rgba(25, 36, 49, 0.84);
+      --panel-solid: #182434;
+      --text: #edf5ff;
+      --muted: #9fb0c4;
+      --line: rgba(174, 194, 220, 0.18);
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+      --soft-shadow: 0 14px 38px rgba(0, 0, 0, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(45, 127, 249, 0.14), transparent 30%),
+        radial-gradient(circle at 84% 16%, rgba(0, 167, 167, 0.12), transparent 29%),
+        linear-gradient(145deg, var(--bg), var(--bg-2));
+      overflow-x: hidden;
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-shell {
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 18px 0 28px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0 14px;
+      backdrop-filter: blur(18px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--primary), var(--primary-2));
+      color: white;
+      box-shadow: 0 12px 28px rgba(45, 127, 249, 0.26);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--soft-shadow);
+      transition: transform var(--speed), background var(--speed);
+    }
+
+    .icon-btn:hover { transform: translateY(-2px); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 74px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--panel);
+      backdrop-filter: blur(22px);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .profile-chip {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(45, 127, 249, 0.08);
+      border: 1px solid rgba(45, 127, 249, 0.14);
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #ffffff, #dfeeff);
+      color: #1758bb;
+      font-weight: 800;
+    }
+
+    body.dark .avatar { background: #22344a; color: #9ec8ff; }
+
+    .profile-chip strong {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: 0.92rem;
+    }
+
+    .profile-chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+
+    .progress-panel {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(112, 129, 151, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+      transition: width 360ms ease;
+    }
+
+    .module-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .module-tab {
+      width: 100%;
+      min-height: 52px;
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 9px;
+      align-items: center;
+      padding: 9px;
+      text-align: left;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      transition: transform var(--speed), background var(--speed), border var(--speed);
+    }
+
+    .module-tab:hover,
+    .module-tab.active {
+      background: var(--panel-solid);
+      border-color: var(--line);
+      transform: translateX(2px);
+    }
+
+    .tab-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(45, 127, 249, 0.1);
+      font-size: 1.1rem;
+    }
+
+    .module-tab strong {
+      display: block;
+      font-size: 0.82rem;
+      line-height: 1.2;
+    }
+
+    .module-tab span {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .tab-status {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(112, 129, 151, 0.3);
+    }
+
+    .module-tab.done .tab-status { background: var(--good); }
+
+    .workspace {
+      min-height: calc(100vh - 110px);
+    }
+
+    .screen {
+      display: none;
+      animation: rise 360ms ease both;
+    }
+
+    .screen.active { display: block; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 650px;
+      display: grid;
+      align-items: center;
+      padding: clamp(18px, 4vw, 44px);
+      border-radius: 18px;
+      background:
+        linear-gradient(120deg, rgba(255,255,255,0.94), rgba(255,255,255,0.72)),
+        linear-gradient(135deg, rgba(45,127,249,0.16), rgba(0,167,167,0.12));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    body.dark .hero {
+      background:
+        linear-gradient(120deg, rgba(24,36,52,0.95), rgba(24,36,52,0.78)),
+        linear-gradient(135deg, rgba(45,127,249,0.18), rgba(0,167,167,0.14));
+    }
+
+    .hero-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: clamp(2.05rem, 5vw, 4.2rem);
+      line-height: 1.02;
+      letter-spacing: 0;
+      max-width: 760px;
+    }
+
+    .hero-copy {
+      color: var(--muted);
+      font-size: clamp(1rem, 1.8vw, 1.16rem);
+      line-height: 1.65;
+      max-width: 690px;
+      margin: 16px 0 0;
+    }
+
+    .office-scene {
+      min-height: 420px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.62), rgba(255,255,255,0.2)),
+        repeating-linear-gradient(90deg, rgba(45,127,249,0.06) 0 1px, transparent 1px 66px),
+        repeating-linear-gradient(0deg, rgba(0,167,167,0.05) 0 1px, transparent 1px 66px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), var(--soft-shadow);
+      padding: 18px;
+      display: grid;
+      align-content: center;
+      gap: 14px;
+    }
+
+    body.dark .office-scene {
+      background:
+        linear-gradient(180deg, rgba(35,52,72,0.75), rgba(20,31,44,0.54)),
+        repeating-linear-gradient(90deg, rgba(90,155,255,0.06) 0 1px, transparent 1px 66px),
+        repeating-linear-gradient(0deg, rgba(0,190,190,0.05) 0 1px, transparent 1px 66px);
+    }
+
+    .fake-window {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+      transform: rotate(-1deg);
+    }
+
+    .fake-window:nth-child(2) {
+      margin-left: 42px;
+      transform: rotate(1.5deg);
+    }
+
+    .fake-titlebar {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      background: rgba(112, 129, 151, 0.11);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--bad);
+    }
+
+    .dot:nth-child(2) { background: var(--warn); }
+    .dot:nth-child(3) { background: var(--good); }
+
+    .fake-content {
+      padding: 15px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .mini-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(45,127,249,0.08);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .start-card,
+    .activity-card,
+    .result-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(22px);
+      box-shadow: var(--shadow);
+    }
+
+    .start-card {
+      padding: 18px;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .input-field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .input-field label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .input-field input {
+      min-height: 50px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 14px;
+      color: var(--text);
+      background: var(--panel-solid);
+      outline: 0;
+      transition: border var(--speed), box-shadow var(--speed);
+    }
+
+    .input-field input:focus {
+      border-color: rgba(45, 127, 249, 0.64);
+      box-shadow: 0 0 0 4px rgba(45, 127, 249, 0.13);
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .ghost-btn {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      transition: transform var(--speed), box-shadow var(--speed), background var(--speed);
+    }
+
+    .primary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 14px 30px rgba(45, 127, 249, 0.25);
+    }
+
+    .secondary-btn {
+      color: var(--text);
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+    }
+
+    .ghost-btn {
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .primary-btn:hover,
+    .secondary-btn:hover,
+    .ghost-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .primary-btn:disabled,
+    .secondary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .validation-msg {
+      min-height: 20px;
+      color: var(--bad);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .activity-card {
+      overflow: hidden;
+    }
+
+    .activity-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: clamp(18px, 4vw, 28px);
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(45,127,249,0.09), rgba(0,167,167,0.08)),
+        var(--panel);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      margin-bottom: 8px;
+    }
+
+    .activity-head h2,
+    .result-card h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3vw, 2.3rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .activity-head p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 780px;
+    }
+
+    .score-pill {
+      min-width: 110px;
+      padding: 10px 12px;
+      text-align: center;
+      border-radius: 14px;
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .score-pill strong {
+      display: block;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+
+    .score-pill span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .activity-body {
+      padding: clamp(16px, 4vw, 28px);
+    }
+
+    .activity-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px clamp(16px, 4vw, 28px);
+      border-top: 1px solid var(--line);
+      background: rgba(112, 129, 151, 0.06);
+    }
+
+    .quiz-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .question-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .question-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .question-number {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 900;
+      background: var(--primary);
+    }
+
+    .question-card h3 {
+      margin: 3px 0 0;
+      font-size: 1rem;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .option-card,
+    .choice-chip,
+    .criteria-chip,
+    .practice-chip {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.58);
+      color: var(--text);
+      border-radius: 12px;
+      transition: transform var(--speed), border var(--speed), background var(--speed), box-shadow var(--speed);
+    }
+
+    body.dark .option-card,
+    body.dark .choice-chip,
+    body.dark .criteria-chip,
+    body.dark .practice-chip {
+      background: rgba(255,255,255,0.05);
+    }
+
+    .option-card {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--primary);
+      background: rgba(45,127,249,0.1);
+      font-weight: 900;
+      flex: 0 0 auto;
+    }
+
+    .option-card:hover,
+    .choice-chip:hover,
+    .criteria-chip:hover,
+    .practice-chip:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .option-card.selected,
+    .choice-chip.selected,
+    .criteria-chip.selected,
+    .practice-chip.selected {
+      border-color: rgba(45,127,249,0.72);
+      background: rgba(45,127,249,0.13);
+      box-shadow: 0 0 0 4px rgba(45,127,249,0.09);
+    }
+
+    .option-card.correct,
+    .choice-chip.correct,
+    .practice-chip.correct {
+      border-color: rgba(24,167,107,0.72);
+      background: rgba(24,167,107,0.12);
+    }
+
+    .option-card.wrong,
+    .choice-chip.wrong,
+    .practice-chip.wrong {
+      border-color: rgba(227,74,95,0.72);
+      background: rgba(227,74,95,0.11);
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(112, 129, 151, 0.08);
+      font-weight: 800;
+    }
+
+    .feedback.show { display: block; animation: rise 260ms ease both; }
+    .feedback.good { color: var(--good); border-color: rgba(24,167,107,0.38); background: rgba(24,167,107,0.1); }
+    .feedback.bad { color: var(--bad); border-color: rgba(227,74,95,0.36); background: rgba(227,74,95,0.09); }
+    .feedback.warn { color: var(--warn); border-color: rgba(229,157,24,0.36); background: rgba(229,157,24,0.1); }
+
+    .sortable-board {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .process-panel,
+    .drop-panel {
+      min-height: 280px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+
+    .drag-list {
+      display: grid;
+      gap: 10px;
+      min-height: 60px;
+    }
+
+    .drag-item,
+    .file-card,
+    .source-card {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .drag-item {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      min-height: 62px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.72));
+      box-shadow: 0 8px 22px rgba(41,55,73,0.08);
+      transition: transform var(--speed), box-shadow var(--speed), border var(--speed);
+    }
+
+    body.dark .drag-item {
+      background: linear-gradient(180deg, rgba(36,52,70,0.95), rgba(28,42,58,0.84));
+    }
+
+    .drag-item:hover,
+    .drag-item.dragging {
+      transform: scale(1.015);
+      box-shadow: var(--shadow);
+      border-color: rgba(45,127,249,0.42);
+    }
+
+    .grab-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(45,127,249,0.1);
+      color: var(--primary);
+    }
+
+    .order-index {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: rgba(112,129,151,0.12);
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 0.78rem;
+    }
+
+    .exercise-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .sub-exercise {
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.44);
+    }
+
+    body.dark .sub-exercise { background: rgba(255,255,255,0.04); }
+
+    .sub-exercise h3 {
+      margin: 0 0 5px;
+      font-size: 1.08rem;
+      letter-spacing: 0;
+    }
+
+    .sub-exercise p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .source-lab {
+      display: grid;
+      gap: 18px;
+    }
+
+    .source-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .browser-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 9px 12px;
+      background: rgba(112,129,151,0.1);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .address {
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--panel-solid);
+      color: var(--muted);
+      font-size: 0.78rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .source-content {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .source-article h3 {
+      margin: 0;
+      font-size: 1.3rem;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .source-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .meta-pill,
+    .signal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(112,129,151,0.1);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .source-article p {
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 10px 0 0;
+    }
+
+    .source-side {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .ad-box,
+    .ref-box {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--line);
+      background: rgba(255,184,77,0.1);
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .ref-box { background: rgba(24,167,107,0.09); }
+
+    .choice-row,
+    .criteria-grid,
+    .practice-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .choice-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 14px;
+    }
+
+    .choice-chip,
+    .criteria-chip,
+    .practice-chip {
+      min-height: 48px;
+      padding: 10px;
+      font-weight: 850;
+      text-align: center;
+    }
+
+    .criteria-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 10px;
+    }
+
+    .criteria-chip { font-size: 0.82rem; }
+
+    .desktop-sim {
+      display: grid;
+      grid-template-columns: minmax(220px, 310px) 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .file-dock,
+    .folder-grid {
+      min-height: 440px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.68), rgba(255,255,255,0.28)),
+        repeating-linear-gradient(90deg, rgba(45,127,249,0.045) 0 1px, transparent 1px 52px),
+        repeating-linear-gradient(0deg, rgba(0,167,167,0.035) 0 1px, transparent 1px 52px);
+      box-shadow: var(--soft-shadow);
+    }
+
+    body.dark .file-dock,
+    body.dark .folder-grid {
+      background:
+        linear-gradient(180deg, rgba(35,52,72,0.66), rgba(23,34,49,0.32)),
+        repeating-linear-gradient(90deg, rgba(90,155,255,0.045) 0 1px, transparent 1px 52px),
+        repeating-linear-gradient(0deg, rgba(0,190,190,0.035) 0 1px, transparent 1px 52px);
+    }
+
+    .file-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .file-card {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 10px;
+      align-items: center;
+      min-height: 62px;
+      padding: 9px;
+      border-radius: 13px;
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 18px rgba(41,55,73,0.08);
+      transition: transform var(--speed), box-shadow var(--speed);
+    }
+
+    .file-card.dragging { transform: scale(1.04); box-shadow: var(--shadow); }
+
+    .file-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.78rem;
+    }
+
+    .pdf { background: #e34a5f; }
+    .doc { background: #2d7ff9; }
+    .xls { background: #18a76b; }
+    .ppt { background: #d87420; }
+    .img { background: #8957e5; }
+
+    .file-name {
+      min-width: 0;
+      font-size: 0.86rem;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .folder-zone {
+      min-height: 198px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.46);
+      transition: background var(--speed), border var(--speed), transform var(--speed);
+    }
+
+    body.dark .folder-zone { background: rgba(255,255,255,0.04); }
+
+    .folder-zone.over {
+      border-color: rgba(45,127,249,0.75);
+      background: rgba(45,127,249,0.1);
+      transform: scale(1.01);
+    }
+
+    .folder-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 900;
+    }
+
+    .folder-title span:first-child {
+      font-size: 1.45rem;
+    }
+
+    .folder-items {
+      display: grid;
+      gap: 8px;
+      min-height: 110px;
+    }
+
+    .bad-name-lab {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .management-lab {
+      display: grid;
+      gap: 18px;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .messy-desktop,
+    .case-panel,
+    .efficiency-panel {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .messy-desktop {
+      min-height: 320px;
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.52), rgba(255,255,255,0.18)),
+        repeating-linear-gradient(90deg, rgba(45,127,249,0.04) 0 1px, transparent 1px 58px),
+        repeating-linear-gradient(0deg, rgba(0,167,167,0.035) 0 1px, transparent 1px 58px);
+    }
+
+    body.dark .messy-desktop {
+      background:
+        linear-gradient(180deg, rgba(35,52,72,0.56), rgba(23,34,49,0.2)),
+        repeating-linear-gradient(90deg, rgba(90,155,255,0.04) 0 1px, transparent 1px 58px),
+        repeating-linear-gradient(0deg, rgba(0,190,190,0.035) 0 1px, transparent 1px 58px);
+    }
+
+    .messy-file {
+      position: absolute;
+      width: 132px;
+      min-height: 74px;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      text-align: center;
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+      box-shadow: var(--soft-shadow);
+      font-size: 0.75rem;
+      font-weight: 850;
+    }
+
+    .messy-file span { font-size: 1.35rem; }
+
+    .case-panel h3,
+    .efficiency-panel h3,
+    .messy-desktop h3 {
+      margin: 0 0 10px;
+      letter-spacing: 0;
+    }
+
+    .case-panel p,
+    .efficiency-panel p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .practice-grid { grid-template-columns: 1fr; }
+
+    .before-after {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .compare-box {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(112,129,151,0.07);
+    }
+
+    .compare-box strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .compare-box code {
+      display: block;
+      padding: 7px 8px;
+      margin-top: 6px;
+      border-radius: 8px;
+      background: rgba(112,129,151,0.12);
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .efficiency-meter {
+      margin: 12px 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .meter-line {
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(112,129,151,0.15);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, var(--bad), var(--warn), var(--good));
+      transition: width 400ms ease;
+    }
+
+    .result-card {
+      padding: clamp(20px, 4vw, 34px);
+    }
+
+    .result-hero {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .big-score {
+      width: 164px;
+      height: 164px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: conic-gradient(var(--primary) 0deg, var(--primary-2) 230deg, rgba(112,129,151,0.18) 230deg);
+      box-shadow: var(--shadow);
+    }
+
+    .big-score div {
+      width: 128px;
+      height: 128px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--primary), var(--primary-2));
+      text-align: center;
+      font-weight: 950;
+      font-size: 2rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .summary-tile {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel-solid);
+    }
+
+    .summary-tile span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .summary-tile strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 1.28rem;
+    }
+
+    .answer-log {
+      max-height: 360px;
+      overflow: auto;
+      display: grid;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(112,129,151,0.07);
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.88rem;
+    }
+
+    .log-item strong { color: var(--text); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 99;
+      max-width: calc(100vw - 28px);
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-solid);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--speed), transform var(--speed);
+      font-weight: 800;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drag-clone {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      width: min(320px, calc(100vw - 32px));
+      opacity: 0.96;
+      transform: scale(1.03);
+      box-shadow: var(--shadow);
+    }
+
+    .drag-placeholder {
+      min-height: 58px;
+      border: 2px dashed rgba(45,127,249,0.45);
+      border-radius: 13px;
+      background: rgba(45,127,249,0.08);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        order: 2;
+      }
+      .workspace { order: 1; min-height: auto; }
+      .module-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hero-layout,
+      .source-content,
+      .desktop-sim,
+      .scenario-grid,
+      .result-hero {
+        grid-template-columns: 1fr;
+      }
+      .office-scene { min-height: 320px; }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell { width: min(100vw - 18px, 1180px); padding-top: 8px; }
+      .topbar { grid-template-columns: 1fr; }
+      .top-actions { justify-content: space-between; }
+      .brand p { white-space: normal; }
+      .hero { min-height: auto; padding: 18px; border-radius: 16px; }
+      .office-scene { display: none; }
+      .start-card { margin-top: 18px; }
+      .activity-head { grid-template-columns: 1fr; }
+      .activity-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--panel);
+        backdrop-filter: blur(18px);
+      }
+      .activity-footer .primary-btn,
+      .activity-footer .secondary-btn {
+        width: 100%;
+      }
+      .options-grid,
+      .sortable-board,
+      .choice-row,
+      .criteria-grid,
+      .folder-grid,
+      .bad-name-lab,
+      .before-after,
+      .summary-grid,
+      .module-list {
+        grid-template-columns: 1fr;
+      }
+      .file-dock,
+      .folder-grid { min-height: auto; }
+      .folder-zone { min-height: 176px; }
+      .question-card,
+      .sub-exercise,
+      .messy-desktop,
+      .case-panel,
+      .efficiency-panel { padding: 13px; }
+      .messy-file {
+        position: static;
+        width: 100%;
+        min-height: 58px;
+        margin-bottom: 8px;
+      }
+      .big-score {
+        width: 136px;
+        height: 136px;
+      }
+      .big-score div {
+        width: 106px;
+        height: 106px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">▦</div>
+        <div>
+          <h1>Simulador RA: Gestión de Información Digital</h1>
+          <p>Entorno interactivo de recuperación con simulación de oficina digital</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="soundToggle" title="Sonido suave" aria-label="Activar o desactivar sonido">♪</button>
+        <button class="icon-btn" id="themeToggle" title="Modo oscuro" aria-label="Cambiar tema">◐</button>
+        <button class="ghost-btn" id="resetBtn" title="Reiniciar progreso">↺ Reiniciar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <aside class="sidebar" aria-label="Panel de progreso">
+        <div class="profile-chip">
+          <div class="avatar" id="avatar">RA</div>
+          <div>
+            <strong id="studentNameSide">Estudiante</strong>
+            <span id="studentMetaSide">Complete sus datos</span>
+          </div>
+        </div>
+        <div class="progress-panel">
+          <div class="progress-row">
+            <span>Progreso general</span>
+            <strong id="progressText">0%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <nav class="module-list" id="moduleList"></nav>
+      </aside>
+
+      <section class="workspace">
+        <section class="screen active" id="startScreen">
+          <div class="hero">
+            <div class="hero-layout">
+              <div>
+                <span class="eyebrow">▣ Recuperación RA</span>
+                <h2>Simulador profesional de oficina digital.</h2>
+                <p class="hero-copy">
+                  Completa actividades de herramientas digitales, procedimientos, verificación de fuentes, organización de archivos y gestión eficiente dentro de una experiencia interactiva compatible con celular, tablet y computadora.
+                </p>
+                <div class="start-card">
+                  <div class="field-grid">
+                    <div class="input-field">
+                      <label for="studentName">Nombre completo</label>
+                      <input id="studentName" autocomplete="name" placeholder="Escribe tu nombre completo" />
+                    </div>
+                    <div class="input-field">
+                      <label for="studentSection">Sección</label>
+                      <input id="studentSection" placeholder="Ejemplo: 4to A" />
+                    </div>
+                    <div class="input-field">
+                      <label for="studentNumber">Número</label>
+                      <input id="studentNumber" inputmode="numeric" placeholder="Ejemplo: 12" />
+                    </div>
+                  </div>
+                  <div class="validation-msg" id="startValidation"></div>
+                  <button class="primary-btn" id="startBtn">▶ Iniciar evaluación</button>
+                </div>
+              </div>
+              <div class="office-scene" aria-hidden="true">
+                <div class="fake-window">
+                  <div class="fake-titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                  <div class="fake-content">
+                    <div class="mini-row">📁 Finanzas <strong>Factura_Mayo.pdf</strong></div>
+                    <div class="mini-row">📊 Clientes <strong>Cliente_Premium.xlsx</strong></div>
+                    <div class="mini-row">🛡️ Seguridad <strong>Antivirus activo</strong></div>
+                  </div>
+                </div>
+                <div class="fake-window">
+                  <div class="fake-titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+                  <div class="fake-content">
+                    <div class="mini-row">🌐 Inspector de fuentes</div>
+                    <div class="mini-row">✓ Autor verificable</div>
+                    <div class="mini-row">⚠ URL sospechosa</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="activityScreen">
+          <article class="activity-card">
+            <div class="activity-head">
+              <div>
+                <span class="eyebrow" id="moduleKicker">CE1.1</span>
+                <h2 id="moduleTitle">Selección de herramientas digitales</h2>
+                <p id="moduleDescription">Selecciona la herramienta correcta para cada situación.</p>
+              </div>
+              <div class="score-pill">
+                <strong id="moduleScore">0/0</strong>
+                <span>Puntos del módulo</span>
+              </div>
+            </div>
+            <div class="activity-body" id="activityBody"></div>
+            <div class="activity-footer">
+              <button class="secondary-btn" id="prevBtn">← Anterior</button>
+              <button class="primary-btn" id="nextBtn">Siguiente →</button>
+            </div>
+          </article>
+        </section>
+
+        <section class="screen" id="resultScreen">
+          <article class="result-card">
+            <div class="result-hero">
+              <div>
+                <span class="eyebrow">▤ Resumen final</span>
+                <h2>Resultado de recuperación RA</h2>
+                <p class="hero-copy">El reporte incluye datos del estudiante, respuestas, justificaciones, puntuación y porcentaje.</p>
+              </div>
+              <div class="big-score"><div><span id="finalPercent">0%</span></div></div>
+            </div>
+            <div class="summary-grid">
+              <div class="summary-tile"><span>Estudiante</span><strong id="finalName">-</strong></div>
+              <div class="summary-tile"><span>Puntuación</span><strong id="finalScore">0/0</strong></div>
+              <div class="summary-tile"><span>Fecha</span><strong id="finalDate">-</strong></div>
+            </div>
+            <div class="activity-footer" style="padding-left:0;padding-right:0;border-top:0;background:transparent">
+              <button class="secondary-btn" id="backToModulesBtn">← Revisar módulos</button>
+              <button class="primary-btn" id="pdfBtn">⬇ Descargar PDF</button>
+            </div>
+            <div class="answer-log" id="answerLog"></div>
+          </article>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "simuladorRA_gestionDigital_v1";
+    const letters = ["A", "B", "C", "D"];
+
+    const modules = [
+      {
+        id: "ce11",
+        icon: "🧰",
+        code: "CE1.1",
+        title: "Selección de herramientas digitales",
+        subtitle: "Quiz visual",
+        description: "Selecciona la herramienta más adecuada en cada situación. La validación es automática y no revela las respuestas correctas.",
+        type: "quiz",
+        points: 10,
+        questions: [
+          { q: "¿Qué herramienta es más adecuada para almacenar archivos en la nube?", options: ["Paint", "Google Drive", "Calculadora", "Bloc de notas"], answer: 1 },
+          { q: "¿Qué herramienta se utiliza principalmente para buscar información en Internet?", options: ["Cámara", "Calculadora", "Navegador web", "Reproductor de música"], answer: 2 },
+          { q: "¿Cuál herramienta permite organizar documentos en carpetas digitales?", options: ["Explorador de archivos", "Paint", "Calendario", "Micrófono"], answer: 0 },
+          { q: "¿Qué herramienta es más adecuada para crear hojas de cálculo?", options: ["YouTube", "Paint", "Chrome", "Excel"], answer: 3 },
+          { q: "¿Cuál herramienta se utiliza para redactar documentos digitales?", options: ["Cámara", "Word", "Spotify", "Calculadora"], answer: 1 },
+          { q: "¿Qué herramienta es más adecuada para realizar videoconferencias?", options: ["Bloc de notas", "Calculadora", "Zoom", "Paint"], answer: 2 },
+          { q: "¿Qué herramienta ayuda a proteger información mediante contraseñas y seguridad?", options: ["Cámara", "Reproductor de video", "Paint", "Antivirus"], answer: 3 },
+          { q: "¿Cuál herramienta es útil para enviar correos electrónicos?", options: ["Gmail", "Paint", "Calculadora", "Excel"], answer: 0 },
+          { q: "¿Qué herramienta permite compartir archivos con otras personas mediante Internet?", options: ["Bloc de notas", "Cámara", "Google Drive", "Calculadora"], answer: 2 },
+          { q: "¿Cuál herramienta es más adecuada para crear presentaciones digitales?", options: ["Calculadora", "Grabadora de voz", "Paint", "PowerPoint"], answer: 3 }
+        ]
+      },
+      {
+        id: "ce12",
+        icon: "↕️",
+        code: "CE1.2",
+        title: "Procedimientos digitales",
+        subtitle: "Orden táctil",
+        description: "Arrastra las tarjetas con el dedo o mouse para ordenar procedimientos. Usa el botón verificar en cada actividad.",
+        type: "sort",
+        points: 16,
+        exercises: [
+          {
+            id: "guardar",
+            title: "Actividad 1: guardar un archivo",
+            prompt: "Ordena correctamente el procedimiento para guardar un archivo dentro de una carpeta organizada.",
+            correct: ["Crear carpeta", "Guardar archivo", "Renombrar documento", "Compartir enlace"],
+            items: ["Compartir enlace", "Guardar archivo", "Crear carpeta", "Renombrar documento"]
+          },
+          {
+            id: "compartir",
+            title: "Actividad 2: compartir documentos",
+            prompt: "Ordena los pasos para compartir un documento en la nube de manera clara.",
+            correct: ["Guardar archivo en la nube", "Verificar nombre del documento", "Seleccionar compartir", "Copiar enlace"],
+            items: ["Copiar enlace", "Seleccionar compartir", "Guardar archivo en la nube", "Verificar nombre del documento"]
+          },
+          {
+            id: "carpetas",
+            title: "Actividad 3: organizar carpetas",
+            prompt: "Ordena el flujo recomendado para organizar documentos digitales.",
+            correct: ["Revisar documentos mezclados", "Crear carpetas por categoría", "Mover archivos correctos", "Eliminar duplicados"],
+            items: ["Mover archivos correctos", "Eliminar duplicados", "Crear carpetas por categoría", "Revisar documentos mezclados"]
+          },
+          {
+            id: "gestion",
+            title: "Actividad 4: gestión digital correcta",
+            prompt: "Ordena el proceso general de gestión de información digital.",
+            correct: ["Identificar información", "Clasificar por tipo", "Nombrar con claridad", "Respaldar y compartir"],
+            items: ["Respaldar y compartir", "Nombrar con claridad", "Identificar información", "Clasificar por tipo"]
+          }
+        ]
+      },
+      {
+        id: "ce13",
+        icon: "🔎",
+        code: "CE1.3",
+        title: "Verificación de fuentes",
+        subtitle: "Inspector digital",
+        description: "Analiza mini páginas web, clasifica su confiabilidad y selecciona criterios que justifican tu decisión.",
+        type: "sources",
+        points: 18,
+        sources: [
+          {
+            id: "academica",
+            title: "Revista Latinoamericana de Biología",
+            author: "Dra. María Fernández, Universidad Autónoma de México",
+            url: "revista-biologia.unam.edu.mx/articulos/2025",
+            date: "Publicado: 2025",
+            body: "Artículo académico con metodología, referencias científicas incluidas y revisión editorial universitaria.",
+            side: "Referencias verificables, DOI y contacto institucional.",
+            kind: "confiable",
+            criteria: ["Información académica", "Autor verificable", "Fecha reciente", "Referencias incluidas"],
+            signals: ["Universidad", "Referencias", "2025"]
+          },
+          {
+            id: "blog",
+            title: "Aprende fácil y rápido todo en un día",
+            author: "Admin",
+            url: "www.aprendefacilyrapido123.blog",
+            date: "Publicado: Sin fecha",
+            body: "Consejos generales sin fuentes, lenguaje exagerado y promesas de resultados inmediatos.",
+            side: "Anuncio: descarga este acelerador milagroso gratis.",
+            kind: "poco confiable",
+            criteria: ["Autor no verificable", "Sin fecha", "Lenguaje exagerado", "Pocas referencias"],
+            signals: ["Blog", "Sin fecha", "Admin"]
+          },
+          {
+            id: "gobierno",
+            title: "Ministerio de Educación: Guía de alfabetización digital",
+            author: "Autor institucional",
+            url: "www.minerd.gob.do/recursos/digitales",
+            date: "Actualizado: 2026",
+            body: "Página institucional con orientaciones educativas, datos oficiales y recursos descargables para estudiantes.",
+            side: "Documento oficial actualizado y datos de contacto institucional.",
+            kind: "confiable",
+            criteria: ["Fuente oficial", "Autor institucional", "Fecha reciente", "Contexto educativo"],
+            signals: [".gob", "Institucional", "2026"]
+          },
+          {
+            id: "falsa",
+            title: "Artículo científico internacional definitivo",
+            author: "Sin autor",
+            url: "www.wikipedia-estudios.net",
+            date: "Publicado: 2011",
+            body: "Texto con apariencia académica, pero sin referencias, sin autor, con errores ortográficos y anuncios invasivos.",
+            side: "Gana dinero rápido aquí. Oferta limitada. Cure todo con un clic.",
+            kind: "no confiable",
+            criteria: ["Sin autor", "Información desactualizada", "URL sospechosa", "Publicidad excesiva", "Sin referencias"],
+            signals: ["2011", "Anuncios", "URL dudosa"]
+          },
+          {
+            id: "salud",
+            title: "La vacuna definitiva contra todas las enfermedades",
+            author: "Dr. Juan123",
+            url: "www.salud-total-gratis.xyz",
+            date: "Publicado: 2011",
+            body: "Promete una solución absoluta sin evidencia científica, con testimonios anónimos y faltas ortográficas.",
+            side: "Publicidad: compra ahora y recibe resultados garantizados.",
+            kind: "no confiable",
+            criteria: ["Autor no verificable", "URL sospechosa", "Lenguaje exagerado", "Información desactualizada", "Publicidad excesiva"],
+            signals: [".xyz", "Clickbait", "2011"]
+          },
+          {
+            id: "org",
+            title: "Observatorio Digital Comunitario",
+            author: "Equipo editorial",
+            url: "observatorio-digital.org/informes/2024",
+            date: "Publicado: 2024",
+            body: "Informe con datos útiles, aunque mezcla opinión editorial con fuentes externas parcialmente citadas.",
+            side: "Incluye algunas referencias, pero no presenta metodología completa.",
+            kind: "poco confiable",
+            criteria: ["Pocas referencias", "Autor parcialmente verificable", "Metodología incompleta"],
+            signals: [".org", "Informe", "Editorial"]
+          }
+        ],
+        criteriaOptions: ["No tiene autor verificable", "Información desactualizada", "URL sospechosa", "Publicidad excesiva", "Fuente oficial", "Información académica", "Referencias incluidas", "Fecha reciente", "Lenguaje exagerado", "Autor institucional", "Sin referencias", "Metodología incompleta"]
+      },
+      {
+        id: "ce14",
+        icon: "🗂️",
+        code: "CE1.4",
+        title: "Organización de información",
+        subtitle: "Escritorio digital",
+        description: "Clasifica archivos en carpetas, detecta nombres incorrectos y reconoce una estructura digital ordenada.",
+        type: "organize",
+        points: 18,
+        folders: ["Finanzas", "Recursos Humanos", "Clientes", "Proyectos"],
+        files: [
+          { name: "Factura_Mayo.pdf", type: "pdf", folder: "Finanzas" },
+          { name: "Pago_Proveedor.xlsx", type: "xls", folder: "Finanzas" },
+          { name: "Empleado_Activos.docx", type: "doc", folder: "Recursos Humanos" },
+          { name: "Contrato_Empleado.pdf", type: "pdf", folder: "Recursos Humanos" },
+          { name: "Cliente_Premium.xlsx", type: "xls", folder: "Clientes" },
+          { name: "Base_Clientes.xlsx", type: "xls", folder: "Clientes" },
+          { name: "Proyecto_Final.pptx", type: "ppt", folder: "Proyectos" },
+          { name: "Cronograma_Proyecto.xlsx", type: "xls", folder: "Proyectos" }
+        ],
+        badNames: ["doc1.pdf", "archivofinalFINAL2.pdf", "nuevo.pdf", "final2.pdf"],
+        structure: ["Empresa", "Clientes", "Finanzas", "Recursos Humanos", "Proyectos"]
+      },
+      {
+        id: "ce15",
+        icon: "⚙️",
+        code: "CE1.5",
+        title: "Gestión eficiente",
+        subtitle: "Caso empresarial",
+        description: "Resuelve escenarios de oficina, identifica mejores prácticas y optimiza archivos desorganizados.",
+        type: "management",
+        points: 18,
+        cases: [
+          {
+            id: "empresa",
+            title: "Empresa con archivos desorganizados",
+            scenario: "Una empresa tiene cientos de archivos desorganizados y los empleados tardan mucho tiempo en encontrar documentos importantes.",
+            question: "¿Qué acción mejora la organización?",
+            options: ["Guardar todos los archivos en el escritorio", "Usar nombres claros y carpetas organizadas", "Duplicar archivos varias veces", "Guardar documentos sin clasificarlos"],
+            answer: 1
+          },
+          {
+            id: "primero",
+            title: "Escritorio saturado",
+            scenario: "El escritorio está lleno de documento1.pdf, nuevofinal2.docx, copia_copia.xlsx e IMG0001.png.",
+            question: "¿Qué debería hacerse primero?",
+            options: ["Crear categorías y revisar qué contiene cada archivo", "Borrar todo sin revisar", "Mandar todos los archivos por correo", "Crear más copias para no perder nada"],
+            answer: 0
+          },
+          {
+            id: "antesdespues",
+            title: "Antes y después",
+            scenario: "Compara nombres como nuevo.pdf, final2.pdf y doc.docx frente a Finanzas_Factura_Mayo2026.pdf y Cliente_Contrato.docx.",
+            question: "¿Cuál sistema facilita encontrar información?",
+            options: ["Nombres genéricos y repetidos", "Nombres claros con categoría, tipo y fecha", "Archivos sin clasificar", "Carpetas vacías"],
+            answer: 1
+          }
+        ],
+        practices: ["Usar carpetas", "Nombres claros", "Fechas", "Categorías"],
+        errors: ["Archivos duplicados", "Nombres confusos", "Carpetas vacías", "Documentos mezclados"]
+      }
+    ];
+
+    let state = loadState();
+    let currentIndex = 0;
+    let dragContext = null;
+
+    const screens = {
+      start: document.getElementById("startScreen"),
+      activity: document.getElementById("activityScreen"),
+      result: document.getElementById("resultScreen")
+    };
+    const activityBody = document.getElementById("activityBody");
+    const toast = document.getElementById("toast");
+
+    function defaultState() {
+      return {
+        student: { name: "", section: "", number: "" },
+        started: false,
+        currentIndex: 0,
+        sound: true,
+        dark: false,
+        modules: {
+          ce11: { answers: Array(10).fill(null), checked: false, score: 0, complete: false },
+          ce12: { orders: {}, checked: {}, score: 0, complete: false },
+          ce13: { decisions: {}, criteria: {}, score: 0, complete: false },
+          ce14: { placements: {}, badNames: [], structureChecked: false, score: 0, complete: false },
+          ce15: { answers: {}, practices: [], errors: [], score: 0, complete: false }
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return saved ? mergeState(defaultState(), saved) : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function mergeState(base, saved) {
+      const out = { ...base, ...saved };
+      out.student = { ...base.student, ...(saved.student || {}) };
+      out.modules = { ...base.modules };
+      Object.keys(base.modules).forEach(id => out.modules[id] = { ...base.modules[id], ...((saved.modules || {})[id] || {}) });
+      return out;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSidebar();
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[ch]));
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function beep(type = "ok") {
+      if (!state.sound) return;
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = type === "bad" ? 180 : type === "click" ? 360 : 520;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch {}
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function init() {
+      document.body.classList.toggle("dark", !!state.dark);
+      document.getElementById("studentName").value = state.student.name || "";
+      document.getElementById("studentSection").value = state.student.section || "";
+      document.getElementById("studentNumber").value = state.student.number || "";
+      currentIndex = Math.min(state.currentIndex || 0, modules.length - 1);
+      buildModuleTabs();
+      bindGlobalEvents();
+      updateSidebar();
+      if (state.started) {
+        renderModule(currentIndex);
+        showScreen("activity");
+      }
+    }
+
+    function bindGlobalEvents() {
+      ["studentName", "studentSection", "studentNumber"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateStudentFromForm);
+      });
+      document.getElementById("startBtn").addEventListener("click", startEvaluation);
+      document.getElementById("prevBtn").addEventListener("click", previousModule);
+      document.getElementById("nextBtn").addEventListener("click", nextModule);
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        state.dark = !state.dark;
+        document.body.classList.toggle("dark", state.dark);
+        saveState();
+      });
+      document.getElementById("soundToggle").addEventListener("click", () => {
+        state.sound = !state.sound;
+        saveState();
+        showToast(state.sound ? "Sonido activado" : "Sonido desactivado");
+        beep("click");
+      });
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        if (!confirm("¿Reiniciar todo el progreso guardado en este navegador?")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        state = defaultState();
+        currentIndex = 0;
+        document.body.classList.remove("dark");
+        document.getElementById("studentName").value = "";
+        document.getElementById("studentSection").value = "";
+        document.getElementById("studentNumber").value = "";
+        buildModuleTabs();
+        updateSidebar();
+        showScreen("start");
+      });
+      document.getElementById("pdfBtn").addEventListener("click", downloadPDF);
+      document.getElementById("backToModulesBtn").addEventListener("click", () => {
+        renderModule(currentIndex);
+        showScreen("activity");
+      });
+    }
+
+    function updateStudentFromForm() {
+      state.student.name = document.getElementById("studentName").value.trim();
+      state.student.section = document.getElementById("studentSection").value.trim();
+      state.student.number = document.getElementById("studentNumber").value.trim();
+      saveState();
+    }
+
+    function startEvaluation() {
+      updateStudentFromForm();
+      const validation = document.getElementById("startValidation");
+      if (!state.student.name || !state.student.section || !state.student.number) {
+        validation.textContent = "Completa nombre, sección y número para continuar.";
+        beep("bad");
+        return;
+      }
+      validation.textContent = "";
+      state.started = true;
+      saveState();
+      renderModule(currentIndex);
+      showScreen("activity");
+      showToast("Evaluación iniciada. Tu avance se guarda automáticamente.");
+      beep("ok");
+    }
+
+    function buildModuleTabs() {
+      const list = document.getElementById("moduleList");
+      list.innerHTML = modules.map((mod, index) => `
+        <button class="module-tab ${index === currentIndex ? "active" : ""} ${state.modules[mod.id].complete ? "done" : ""}" data-index="${index}">
+          <span class="tab-icon">${mod.icon}</span>
+          <span><strong>${mod.code}</strong><span>${mod.subtitle}</span></span>
+          <span class="tab-status"></span>
+        </button>
+      `).join("");
+      list.querySelectorAll(".module-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!state.started) {
+            showToast("Primero completa tus datos e inicia la evaluación.");
+            return;
+          }
+          currentIndex = Number(btn.dataset.index);
+          state.currentIndex = currentIndex;
+          saveState();
+          renderModule(currentIndex);
+          showScreen("activity");
+        });
+      });
+    }
+
+    function updateSidebar() {
+      const initials = (state.student.name || "RA").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+      document.getElementById("avatar").textContent = initials || "RA";
+      document.getElementById("studentNameSide").textContent = state.student.name || "Estudiante";
+      document.getElementById("studentMetaSide").textContent = state.student.section && state.student.number ? `Sección ${state.student.section} · Nº ${state.student.number}` : "Complete sus datos";
+      const percent = getProgressPercent();
+      document.getElementById("progressText").textContent = `${percent}%`;
+      document.getElementById("progressFill").style.width = `${percent}%`;
+      buildModuleTabs();
+    }
+
+    function getProgressPercent() {
+      const completed = modules.filter(m => state.modules[m.id].complete).length;
+      return Math.round((completed / modules.length) * 100);
+    }
+
+    function renderModule(index) {
+      currentIndex = index;
+      state.currentIndex = index;
+      const mod = modules[index];
+      document.getElementById("moduleKicker").textContent = mod.code;
+      document.getElementById("moduleTitle").textContent = mod.title;
+      document.getElementById("moduleDescription").textContent = mod.description;
+      document.getElementById("moduleScore").textContent = `${state.modules[mod.id].score || 0}/${mod.points}`;
+      document.getElementById("prevBtn").disabled = index === 0;
+      document.getElementById("nextBtn").textContent = index === modules.length - 1 ? "Finalizar →" : "Siguiente →";
+      if (mod.type === "quiz") renderQuiz(mod);
+      if (mod.type === "sort") renderSort(mod);
+      if (mod.type === "sources") renderSources(mod);
+      if (mod.type === "organize") renderOrganize(mod);
+      if (mod.type === "management") renderManagement(mod);
+      saveState();
+    }
+
+    function previousModule() {
+      if (currentIndex === 0) return;
+      currentIndex -= 1;
+      renderModule(currentIndex);
+    }
+
+    function nextModule() {
+      const mod = modules[currentIndex];
+      if (!state.modules[mod.id].complete) {
+        showToast("Completa o verifica este módulo antes de continuar.");
+        beep("bad");
+        return;
+      }
+      if (currentIndex === modules.length - 1) {
+        renderResults();
+        showScreen("result");
+        return;
+      }
+      currentIndex += 1;
+      renderModule(currentIndex);
+    }
+
+    function renderQuiz(mod) {
+      const modState = state.modules[mod.id];
+      activityBody.innerHTML = `
+        <div class="quiz-grid">
+          ${mod.questions.map((item, qIndex) => `
+            <div class="question-card" data-question="${qIndex}">
+              <div class="question-top">
+                <span class="question-number">${qIndex + 1}</span>
+                <h3>${escapeHTML(item.q)}</h3>
+              </div>
+              <div class="options-grid">
+                ${item.options.map((option, oIndex) => `
+                  <button class="option-card ${modState.answers[qIndex] === oIndex ? "selected" : ""}" data-option="${oIndex}">
+                    <span class="option-letter">${letters[oIndex]}</span><span>${escapeHTML(option)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+          <button class="primary-btn" id="checkQuiz">✓ Validar selección</button>
+          <div class="feedback" id="quizFeedback"></div>
+        </div>
+      `;
+      activityBody.querySelectorAll(".option-card").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const card = btn.closest(".question-card");
+          const qIndex = Number(card.dataset.question);
+          modState.answers[qIndex] = Number(btn.dataset.option);
+          card.querySelectorAll(".option-card").forEach(b => b.classList.remove("selected", "correct", "wrong"));
+          btn.classList.add("selected");
+          modState.checked = false;
+          modState.complete = false;
+          saveState();
+          beep("click");
+        });
+      });
+      document.getElementById("checkQuiz").addEventListener("click", () => {
+        if (modState.answers.some(a => a === null)) {
+          setFeedback("quizFeedback", "warn", "Responde las 10 situaciones para validar el módulo.");
+          beep("bad");
+          return;
+        }
+        let score = 0;
+        mod.questions.forEach((q, i) => {
+          if (modState.answers[i] === q.answer) score += 1;
+        });
+        modState.score = score;
+        modState.checked = true;
+        modState.complete = true;
+        document.getElementById("moduleScore").textContent = `${score}/${mod.points}`;
+        setFeedback("quizFeedback", score >= 7 ? "good" : "bad", `Resultado registrado: ${score}/${mod.points}. Las respuestas correctas no se muestran durante la evaluación.`);
+        saveState();
+        beep(score >= 7 ? "ok" : "bad");
+      });
+      if (modState.checked) setFeedback("quizFeedback", modState.score >= 7 ? "good" : "bad", `Resultado registrado: ${modState.score}/${mod.points}.`);
+    }
+
+    function setFeedback(id, type, message) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `feedback show ${type}`;
+      el.textContent = message;
+    }
+
+    function renderSort(mod) {
+      const modState = state.modules[mod.id];
+      activityBody.innerHTML = `
+        <div class="exercise-stack">
+          ${mod.exercises.map((ex, i) => {
+            const current = modState.orders[ex.id] || ex.items;
+            return `
+              <section class="sub-exercise" data-exercise="${ex.id}">
+                <h3>${escapeHTML(ex.title)}</h3>
+                <p>${escapeHTML(ex.prompt)}</p>
+                <div class="sortable-board">
+                  <div class="process-panel">
+                    <div class="panel-title"><span>Tarjetas móviles</span><span>Actividad ${i + 1}/4</span></div>
+                    <div class="drag-list sortable-list" data-list="${ex.id}">
+                      ${current.map((label, idx) => sortItemHTML(label, idx + 1)).join("")}
+                    </div>
+                  </div>
+                  <div class="drop-panel">
+                    <div class="panel-title"><span>Orden esperado por el estudiante</span><span>Arrastra para reorganizar</span></div>
+                    <div class="feedback ${modState.checked[ex.id] ? "show " + (isSameOrder(current, ex.correct) ? "good" : "bad") : ""}" id="sortFeedback-${ex.id}">
+                      ${modState.checked[ex.id] ? (isSameOrder(current, ex.correct) ? "Correcto. Procedimiento ordenado." : "Inténtalo nuevamente. Hay pasos fuera de lugar.") : ""}
+                    </div>
+                  </div>
+                </div>
+                <button class="secondary-btn verify-sort" data-exercise="${ex.id}">✓ Verificar orden</button>
+              </section>
+            `;
+          }).join("")}
+        </div>
+      `;
+      initPointerDrag(activityBody);
+      activityBody.querySelectorAll(".verify-sort").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ex = mod.exercises.find(e => e.id === btn.dataset.exercise);
+          const list = activityBody.querySelector(`.sortable-list[data-list="${ex.id}"]`);
+          const order = [...list.querySelectorAll(".drag-item")].map(item => item.dataset.value);
+          modState.orders[ex.id] = order;
+          modState.checked[ex.id] = true;
+          const ok = isSameOrder(order, ex.correct);
+          setFeedback(`sortFeedback-${ex.id}`, ok ? "good" : "bad", ok ? "Correcto. Procedimiento ordenado." : "Inténtalo nuevamente. Hay pasos fuera de lugar.");
+          recalcSortScore(mod);
+          saveState();
+          beep(ok ? "ok" : "bad");
+        });
+      });
+    }
+
+    function sortItemHTML(label, index) {
+      return `
+        <div class="drag-item" data-value="${escapeHTML(label)}">
+          <span class="grab-icon">☰</span>
+          <strong>${escapeHTML(label)}</strong>
+          <span class="order-index">${index}</span>
+        </div>
+      `;
+    }
+
+    function recalcSortScore(mod) {
+      const modState = state.modules[mod.id];
+      let score = 0;
+      mod.exercises.forEach(ex => {
+        const order = modState.orders[ex.id] || ex.items;
+        if (modState.checked[ex.id] && isSameOrder(order, ex.correct)) score += 4;
+      });
+      modState.score = score;
+      modState.complete = mod.exercises.every(ex => modState.checked[ex.id]);
+      document.getElementById("moduleScore").textContent = `${score}/${mod.points}`;
+    }
+
+    function isSameOrder(a, b) {
+      return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    function renderSources(mod) {
+      const modState = state.modules[mod.id];
+      activityBody.innerHTML = `
+        <div class="source-lab">
+          ${mod.sources.map(src => `
+            <section class="source-card" data-source="${src.id}">
+              <div class="browser-bar">
+                <span>● ● ●</span>
+                <span class="address">${escapeHTML(src.url)}</span>
+                <span>⌕</span>
+              </div>
+              <div class="source-content">
+                <div class="source-article">
+                  <h3>${escapeHTML(src.title)}</h3>
+                  <div class="source-meta">
+                    <span class="meta-pill">✍ ${escapeHTML(src.author)}</span>
+                    <span class="meta-pill">📅 ${escapeHTML(src.date)}</span>
+                  </div>
+                  <p>${escapeHTML(src.body)}</p>
+                  <div class="source-meta">
+                    ${src.signals.map(s => `<span class="signal-pill">${escapeHTML(s)}</span>`).join("")}
+                  </div>
+                </div>
+                <aside class="source-side">
+                  <div class="${src.kind === "confiable" ? "ref-box" : "ad-box"}">${escapeHTML(src.side)}</div>
+                  <div class="panel-title">Clasificación</div>
+                  <div class="choice-row">
+                    ${["confiable", "poco confiable", "no confiable"].map(kind => `
+                      <button class="choice-chip ${modState.decisions[src.id] === kind ? "selected" : ""}" data-kind="${kind}">${kind}</button>
+                    `).join("")}
+                  </div>
+                </aside>
+              </div>
+              <div style="padding:0 16px 16px">
+                <div class="panel-title">Justificación por criterios</div>
+                <div class="criteria-grid">
+                  ${mod.criteriaOptions.map(c => `
+                    <button class="criteria-chip ${(modState.criteria[src.id] || []).includes(c) ? "selected" : ""}" data-criteria="${escapeHTML(c)}">${escapeHTML(c)}</button>
+                  `).join("")}
+                </div>
+              </div>
+            </section>
+          `).join("")}
+          <button class="primary-btn" id="checkSources">✓ Validar fuentes</button>
+          <div class="feedback" id="sourcesFeedback"></div>
+        </div>
+      `;
+      activityBody.querySelectorAll(".choice-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const card = btn.closest(".source-card");
+          const id = card.dataset.source;
+          modState.decisions[id] = btn.dataset.kind;
+          card.querySelectorAll(".choice-chip").forEach(b => b.classList.remove("selected", "correct", "wrong"));
+          btn.classList.add("selected");
+          modState.complete = false;
+          saveState();
+          beep("click");
+        });
+      });
+      activityBody.querySelectorAll(".criteria-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.closest(".source-card").dataset.source;
+          const label = btn.dataset.criteria;
+          modState.criteria[id] = modState.criteria[id] || [];
+          if (modState.criteria[id].includes(label)) {
+            modState.criteria[id] = modState.criteria[id].filter(c => c !== label);
+            btn.classList.remove("selected");
+          } else {
+            modState.criteria[id].push(label);
+            btn.classList.add("selected");
+          }
+          modState.complete = false;
+          saveState();
+          beep("click");
+        });
+      });
+      document.getElementById("checkSources").addEventListener("click", () => {
+        const missing = mod.sources.some(src => !modState.decisions[src.id] || (modState.criteria[src.id] || []).length === 0);
+        if (missing) {
+          setFeedback("sourcesFeedback", "warn", "Clasifica todas las fuentes y selecciona al menos un criterio por tarjeta.");
+          beep("bad");
+          return;
+        }
+        let score = 0;
+        mod.sources.forEach(src => {
+          const selectedCriteria = modState.criteria[src.id] || [];
+          const decisionOK = modState.decisions[src.id] === src.kind;
+          const criteriaOK = selectedCriteria.some(c => src.criteria.includes(normalizeCriterion(c)));
+          if (decisionOK) score += 2;
+          if (criteriaOK) score += 1;
+        });
+        modState.score = score;
+        modState.complete = true;
+        document.getElementById("moduleScore").textContent = `${score}/${mod.points}`;
+        setFeedback("sourcesFeedback", score >= 13 ? "good" : "bad", `Inspección registrada: ${score}/${mod.points}.`);
+        saveState();
+        beep(score >= 13 ? "ok" : "bad");
+      });
+      if (modState.complete) setFeedback("sourcesFeedback", modState.score >= 13 ? "good" : "bad", `Inspección registrada: ${modState.score}/${mod.points}.`);
+    }
+
+    function normalizeCriterion(c) {
+      const map = {
+        "No tiene autor verificable": "Autor no verificable",
+        "Fuente oficial": "Fuente oficial",
+        "Información académica": "Información académica",
+        "Fecha reciente": "Fecha reciente",
+        "Referencias incluidas": "Referencias incluidas",
+        "Publicidad excesiva": "Publicidad excesiva",
+        "URL sospechosa": "URL sospechosa",
+        "Información desactualizada": "Información desactualizada",
+        "Lenguaje exagerado": "Lenguaje exagerado",
+        "Autor institucional": "Autor institucional",
+        "Sin referencias": "Sin referencias",
+        "Metodología incompleta": "Metodología incompleta"
+      };
+      return map[c] || c;
+    }
+
+    function renderOrganize(mod) {
+      const modState = state.modules[mod.id];
+      const unplaced = mod.files.filter(f => !modState.placements[f.name]);
+      activityBody.innerHTML = `
+        <div class="exercise-stack">
+          <section class="sub-exercise">
+            <h3>Actividad visual: clasificación de documentos</h3>
+            <p>Mueve cada archivo a la carpeta correcta. Las zonas son amplias para funcionar con dedo, mouse o tablet.</p>
+            <div class="desktop-sim">
+              <div class="file-dock">
+                <div class="panel-title"><span>Archivos mezclados</span><span>${unplaced.length} pendientes</span></div>
+                <div class="file-list drop-container" data-folder="">
+                  ${unplaced.map(fileHTML).join("")}
+                </div>
+              </div>
+              <div class="folder-grid">
+                ${mod.folders.map(folder => `
+                  <div class="folder-zone drop-container" data-folder="${folder}">
+                    <div class="folder-title"><span>📁</span><span>${folder}</span></div>
+                    <div class="folder-items">
+                      ${mod.files.filter(f => modState.placements[f.name] === folder).map(fileHTML).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <button class="primary-btn" id="checkFolders">✓ Verificar clasificación</button>
+            <div class="feedback" id="foldersFeedback"></div>
+          </section>
+          <section class="sub-exercise">
+            <h3>Nivel 2: detectar archivos mal nombrados</h3>
+            <p>Selecciona los nombres que dificultan recuperar información digital.</p>
+            <div class="bad-name-lab">
+              ${["doc1.pdf", "archivofinalFINAL2.pdf", "Finanzas_Factura_Mayo2026.pdf", "Cliente_Contrato.docx", "nuevo.pdf", "final2.pdf"].map(name => `
+                <button class="practice-chip bad-name ${modState.badNames.includes(name) ? "selected" : ""}" data-name="${name}">${name}</button>
+              `).join("")}
+            </div>
+          </section>
+          <section class="sub-exercise">
+            <h3>Nivel 3: estructura correcta</h3>
+            <p>Reconoce la estructura recomendada para una empresa digitalmente organizada.</p>
+            <div class="compare-box">
+              <strong>Empresa/</strong>
+              <code>├── Clientes</code>
+              <code>├── Finanzas</code>
+              <code>├── Recursos Humanos</code>
+              <code>└── Proyectos</code>
+            </div>
+            <button class="secondary-btn" id="structureBtn">✓ Confirmar estructura correcta</button>
+          </section>
+        </div>
+      `;
+      initPointerDrag(activityBody, true);
+      activityBody.querySelectorAll(".bad-name").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.dataset.name;
+          if (modState.badNames.includes(name)) {
+            modState.badNames = modState.badNames.filter(n => n !== name);
+            btn.classList.remove("selected");
+          } else {
+            modState.badNames.push(name);
+            btn.classList.add("selected");
+          }
+          recalcOrganizeScore(mod);
+          saveState();
+          beep("click");
+        });
+      });
+      document.getElementById("structureBtn").addEventListener("click", () => {
+        modState.structureChecked = true;
+        recalcOrganizeScore(mod);
+        saveState();
+        showToast("Estructura confirmada.");
+        beep("ok");
+      });
+      document.getElementById("checkFolders").addEventListener("click", () => {
+        recalcOrganizeScore(mod);
+        const placed = mod.files.filter(f => modState.placements[f.name]).length;
+        const correct = mod.files.filter(f => modState.placements[f.name] === f.folder).length;
+        setFeedback("foldersFeedback", correct === mod.files.length ? "good" : "bad", `Clasificación registrada: ${correct}/${mod.files.length} archivos correctos. Archivos colocados: ${placed}/${mod.files.length}.`);
+        saveState();
+        beep(correct === mod.files.length ? "ok" : "bad");
+      });
+      if (modState.complete) setFeedback("foldersFeedback", modState.score >= 14 ? "good" : "bad", `Módulo registrado: ${modState.score}/${mod.points}.`);
+    }
+
+    function fileHTML(file) {
+      return `
+        <div class="file-card" data-file="${escapeHTML(file.name)}" data-value="${escapeHTML(file.name)}">
+          <span class="file-icon ${file.type}">${file.type.toUpperCase()}</span>
+          <span class="file-name">${escapeHTML(file.name)}</span>
+        </div>
+      `;
+    }
+
+    function recalcOrganizeScore(mod) {
+      const modState = state.modules[mod.id];
+      const correctFiles = mod.files.filter(f => modState.placements[f.name] === f.folder).length;
+      const badCorrect = mod.badNames.filter(n => modState.badNames.includes(n)).length;
+      const badWrong = modState.badNames.filter(n => !mod.badNames.includes(n)).length;
+      let score = correctFiles;
+      score += Math.max(0, badCorrect - badWrong);
+      if (modState.structureChecked) score += 6;
+      modState.score = Math.max(0, Math.min(mod.points, score));
+      modState.complete = mod.files.every(f => modState.placements[f.name]) && modState.badNames.length > 0 && modState.structureChecked;
+      document.getElementById("moduleScore").textContent = `${modState.score}/${mod.points}`;
+    }
+
+    function renderManagement(mod) {
+      const modState = state.modules[mod.id];
+      const efficiency = Math.min(95, 35 + Object.keys(modState.answers).length * 12 + modState.practices.length * 4 + modState.errors.length * 3);
+      activityBody.innerHTML = `
+        <div class="management-lab">
+          <div class="scenario-grid">
+            <div class="messy-desktop">
+              <h3>Simulación de escritorio desorganizado</h3>
+              ${[
+                ["documento1.pdf", "📄", "8%", "28%"],
+                ["nuevofinal2.docx", "📝", "58%", "20%"],
+                ["copia_copia.xlsx", "📊", "34%", "56%"],
+                ["IMG0001.png", "🖼️", "68%", "58%"],
+                ["final2.pdf", "📄", "16%", "72%"]
+              ].map(([name, icon, left, top]) => `<div class="messy-file" style="left:${left};top:${top}"><span>${icon}</span>${name}</div>`).join("")}
+            </div>
+            <div class="efficiency-panel">
+              <h3>Barra de eficiencia</h3>
+              <p>La eficiencia aumenta al seleccionar buenas prácticas, detectar errores y responder los casos empresariales.</p>
+              <div class="efficiency-meter">
+                <div class="progress-row"><span>Organización</span><strong>${efficiency}%</strong></div>
+                <div class="meter-line"><div class="meter-fill" style="width:${efficiency}%"></div></div>
+              </div>
+              <div class="panel-title">Mejores prácticas</div>
+              <div class="practice-grid">
+                ${mod.practices.map(p => `<button class="practice-chip practice ${modState.practices.includes(p) ? "selected" : ""}" data-value="${p}">✓ ${p}</button>`).join("")}
+              </div>
+              <div class="panel-title" style="margin-top:12px">Errores de organización</div>
+              <div class="practice-grid">
+                ${mod.errors.map(e => `<button class="practice-chip error ${modState.errors.includes(e) ? "selected" : ""}" data-value="${e}">⚠ ${e}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+          ${mod.cases.map((c, idx) => `
+            <section class="case-panel" data-case="${c.id}">
+              <h3>${escapeHTML(c.title)}</h3>
+              <p>${escapeHTML(c.scenario)}</p>
+              <strong>${escapeHTML(c.question)}</strong>
+              <div class="options-grid" style="margin-top:12px">
+                ${c.options.map((op, i) => `
+                  <button class="option-card case-option ${modState.answers[c.id] === i ? "selected" : ""}" data-option="${i}">
+                    <span class="option-letter">${letters[i]}</span><span>${escapeHTML(op)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+          `).join("")}
+          <section class="case-panel">
+            <h3>Antes y después</h3>
+            <div class="before-after">
+              <div class="compare-box"><strong>Organización incorrecta</strong><code>nuevo.pdf</code><code>final2.pdf</code><code>doc.docx</code></div>
+              <div class="compare-box"><strong>Organización correcta</strong><code>Finanzas_Factura_Mayo2026.pdf</code><code>Cliente_Contrato.docx</code><code>Proyecto_Cronograma.xlsx</code></div>
+            </div>
+          </section>
+          <button class="primary-btn" id="checkManagement">✓ Validar gestión eficiente</button>
+          <div class="feedback" id="managementFeedback"></div>
+        </div>
+      `;
+      activityBody.querySelectorAll(".case-option").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.closest(".case-panel").dataset.case;
+          modState.answers[id] = Number(btn.dataset.option);
+          btn.closest(".case-panel").querySelectorAll(".case-option").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          modState.complete = false;
+          recalcManagementScore(mod, false);
+          saveState();
+          beep("click");
+        });
+      });
+      activityBody.querySelectorAll(".practice, .error").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const list = btn.classList.contains("practice") ? modState.practices : modState.errors;
+          const value = btn.dataset.value;
+          const idx = list.indexOf(value);
+          if (idx >= 0) {
+            list.splice(idx, 1);
+            btn.classList.remove("selected");
+          } else {
+            list.push(value);
+            btn.classList.add("selected");
+          }
+          modState.complete = false;
+          recalcManagementScore(mod, false);
+          saveState();
+          beep("click");
+        });
+      });
+      document.getElementById("checkManagement").addEventListener("click", () => {
+        const missing = mod.cases.some(c => modState.answers[c.id] === undefined);
+        if (missing || modState.practices.length === 0 || modState.errors.length === 0) {
+          setFeedback("managementFeedback", "warn", "Responde los casos y selecciona prácticas y errores para validar.");
+          beep("bad");
+          return;
+        }
+        recalcManagementScore(mod, true);
+        setFeedback("managementFeedback", modState.score >= 13 ? "good" : "bad", `Gestión registrada: ${modState.score}/${mod.points}.`);
+        saveState();
+        beep(modState.score >= 13 ? "ok" : "bad");
+      });
+      if (modState.complete) setFeedback("managementFeedback", modState.score >= 13 ? "good" : "bad", `Gestión registrada: ${modState.score}/${mod.points}.`);
+    }
+
+    function recalcManagementScore(mod, complete) {
+      const modState = state.modules[mod.id];
+      let score = 0;
+      mod.cases.forEach(c => { if (modState.answers[c.id] === c.answer) score += 4; });
+      score += mod.practices.filter(p => modState.practices.includes(p)).length;
+      score += Math.min(2, mod.errors.filter(e => modState.errors.includes(e)).length);
+      modState.score = Math.min(mod.points, score);
+      if (complete) modState.complete = true;
+      document.getElementById("moduleScore").textContent = `${modState.score}/${mod.points}`;
+    }
+
+    function initPointerDrag(scope, allowDropFolders = false) {
+      scope.querySelectorAll(".drag-item, .file-card").forEach(item => {
+        item.addEventListener("pointerdown", startDrag);
+      });
+      if (allowDropFolders) {
+        scope.querySelectorAll(".drop-container").forEach(zone => {
+          zone.addEventListener("pointerenter", () => zone.classList.add("over"));
+          zone.addEventListener("pointerleave", () => zone.classList.remove("over"));
+        });
+      }
+    }
+
+    function startDrag(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      const item = event.currentTarget;
+      const rect = item.getBoundingClientRect();
+      const clone = item.cloneNode(true);
+      clone.classList.add("drag-clone", "dragging");
+      clone.style.left = rect.left + "px";
+      clone.style.top = rect.top + "px";
+      clone.style.width = rect.width + "px";
+      document.body.appendChild(clone);
+      const placeholder = document.createElement("div");
+      placeholder.className = "drag-placeholder";
+      placeholder.style.height = rect.height + "px";
+      item.after(placeholder);
+      item.classList.add("hidden");
+      dragContext = {
+        item, clone, placeholder,
+        startX: event.clientX, startY: event.clientY,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top
+      };
+      document.addEventListener("pointermove", moveDrag);
+      document.addEventListener("pointerup", endDrag, { once: true });
+      try { item.setPointerCapture(event.pointerId); } catch {}
+      event.preventDefault();
+    }
+
+    function moveDrag(event) {
+      if (!dragContext) return;
+      const { clone, offsetX, offsetY, placeholder } = dragContext;
+      clone.style.left = (event.clientX - offsetX) + "px";
+      clone.style.top = (event.clientY - offsetY) + "px";
+      clone.style.width = Math.min(360, window.innerWidth - 32) + "px";
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      if (!target) return;
+      const list = target.closest(".sortable-list, .file-list, .folder-items, .drop-container");
+      document.querySelectorAll(".folder-zone").forEach(z => z.classList.remove("over"));
+      const folderZone = target.closest(".folder-zone");
+      if (folderZone) folderZone.classList.add("over");
+      if (list && list !== placeholder.parentElement) {
+        const folderItems = list.classList.contains("folder-zone") ? list.querySelector(".folder-items") : list;
+        folderItems.appendChild(placeholder);
+      } else if (list) {
+        const after = getDragAfterElement(list, event.clientY);
+        if (after == null) list.appendChild(placeholder);
+        else list.insertBefore(placeholder, after);
+      }
+    }
+
+    function getDragAfterElement(container, y) {
+      const items = [...container.querySelectorAll(".drag-item:not(.hidden), .file-card:not(.hidden)")];
+      return items.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) return { offset, element: child };
+        return closest;
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function endDrag() {
+      if (!dragContext) return;
+      const { item, clone, placeholder } = dragContext;
+      placeholder.replaceWith(item);
+      item.classList.remove("hidden");
+      clone.remove();
+      document.querySelectorAll(".folder-zone").forEach(z => z.classList.remove("over"));
+      updateDragBackedState(item);
+      document.removeEventListener("pointermove", moveDrag);
+      dragContext = null;
+      beep("click");
+    }
+
+    function updateDragBackedState(item) {
+      const mod = modules[currentIndex];
+      const modState = state.modules[mod.id];
+      if (mod.type === "sort") {
+        const list = item.closest(".sortable-list");
+        if (list) {
+          const id = list.dataset.list;
+          modState.orders[id] = [...list.querySelectorAll(".drag-item")].map(el => el.dataset.value);
+          list.querySelectorAll(".order-index").forEach((el, i) => el.textContent = i + 1);
+          modState.checked[id] = false;
+          modState.complete = false;
+        }
+      }
+      if (mod.type === "organize") {
+        const fileName = item.dataset.file;
+        const folderZone = item.closest(".folder-zone");
+        const dock = item.closest(".file-list");
+        if (folderZone) modState.placements[fileName] = folderZone.dataset.folder;
+        if (dock && !folderZone) delete modState.placements[fileName];
+        recalcOrganizeScore(mod);
+      }
+      saveState();
+    }
+
+    function renderResults() {
+      const total = modules.reduce((sum, m) => sum + m.points, 0);
+      const earned = modules.reduce((sum, m) => sum + (state.modules[m.id].score || 0), 0);
+      const percent = Math.round((earned / total) * 100);
+      document.getElementById("finalPercent").textContent = `${percent}%`;
+      document.getElementById("finalName").textContent = state.student.name;
+      document.getElementById("finalScore").textContent = `${earned}/${total}`;
+      document.getElementById("finalDate").textContent = new Date().toLocaleDateString("es-DO");
+      document.getElementById("answerLog").innerHTML = buildAnswerLog().map(item => `<div class="log-item">${item}</div>`).join("");
+      saveState();
+    }
+
+    function buildAnswerLog() {
+      const log = [];
+      const qMod = modules[0], qState = state.modules.ce11;
+      qMod.questions.forEach((q, i) => {
+        const ans = qState.answers[i];
+        log.push(`<strong>CE1.1 · Pregunta ${i + 1}</strong><br>${escapeHTML(q.q)}<br>Respuesta: ${ans === null ? "Sin responder" : escapeHTML(q.options[ans])}`);
+      });
+      const sMod = modules[1], sState = state.modules.ce12;
+      sMod.exercises.forEach(ex => log.push(`<strong>CE1.2 · ${escapeHTML(ex.title)}</strong><br>Orden: ${escapeHTML((sState.orders[ex.id] || ex.items).join(" → "))}`));
+      const fMod = modules[2], fState = state.modules.ce13;
+      fMod.sources.forEach(src => log.push(`<strong>CE1.3 · ${escapeHTML(src.title)}</strong><br>Clasificación: ${escapeHTML(fState.decisions[src.id] || "Sin clasificar")}<br>Criterios: ${escapeHTML((fState.criteria[src.id] || []).join(", ") || "Sin criterios")}`));
+      const oMod = modules[3], oState = state.modules.ce14;
+      oMod.files.forEach(file => log.push(`<strong>CE1.4 · ${escapeHTML(file.name)}</strong><br>Carpeta elegida: ${escapeHTML(oState.placements[file.name] || "Sin clasificar")}`));
+      log.push(`<strong>CE1.4 · Archivos mal nombrados</strong><br>${escapeHTML(oState.badNames.join(", ") || "Sin selección")}`);
+      const gMod = modules[4], gState = state.modules.ce15;
+      gMod.cases.forEach(c => {
+        const ans = gState.answers[c.id];
+        log.push(`<strong>CE1.5 · ${escapeHTML(c.title)}</strong><br>${escapeHTML(c.question)}<br>Respuesta: ${ans === undefined ? "Sin responder" : escapeHTML(c.options[ans])}`);
+      });
+      log.push(`<strong>CE1.5 · Buenas prácticas</strong><br>${escapeHTML(gState.practices.join(", ") || "Sin selección")}`);
+      log.push(`<strong>CE1.5 · Errores detectados</strong><br>${escapeHTML(gState.errors.join(", ") || "Sin selección")}`);
+      return log;
+    }
+
+    function pdfEscape(text) {
+      return String(text)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[¿¡]/g, "")
+        .replace(/[\\()]/g, "\\$&")
+        .replace(/[^\x20-\x7E]/g, " ");
+    }
+
+    function wrapText(text, maxChars) {
+      const words = String(text).replace(/\s+/g, " ").split(" ");
+      const lines = [];
+      let line = "";
+      words.forEach(word => {
+        if ((line + " " + word).trim().length > maxChars) {
+          if (line) lines.push(line);
+          line = word;
+        } else {
+          line = (line + " " + word).trim();
+        }
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function downloadPDF() {
+      const total = modules.reduce((sum, m) => sum + m.points, 0);
+      const earned = modules.reduce((sum, m) => sum + (state.modules[m.id].score || 0), 0);
+      const percent = Math.round((earned / total) * 100);
+      const lines = [
+        "Simulador RA - Gestion de Informacion Digital",
+        `Nombre: ${state.student.name}`,
+        `Seccion: ${state.student.section}`,
+        `Numero: ${state.student.number}`,
+        `Fecha: ${new Date().toLocaleString("es-DO")}`,
+        `Puntuacion: ${earned}/${total}`,
+        `Porcentaje: ${percent}%`,
+        " ",
+        "Respuestas y evidencias:"
+      ];
+      buildAnswerLog().forEach(html => {
+        const text = html.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
+        text.split("\n").forEach(part => lines.push(part));
+        lines.push(" ");
+      });
+      const pdf = createSimplePDF(lines);
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Resultado_RA_${safeFileName(state.student.name)}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("PDF generado correctamente.");
+      beep("ok");
+    }
+
+    function safeFileName(name) {
+      return String(name || "estudiante").replace(/[^a-z0-9_-]+/gi, "_");
+    }
+
+    function createSimplePDF(rawLines) {
+      const pageW = 595.28, pageH = 841.89;
+      const marginX = 44, top = 790, lineH = 14;
+      const wrapped = [];
+      rawLines.forEach(line => wrapText(line, 82).forEach(l => wrapped.push(l)));
+      const pages = [];
+      let current = [], y = top;
+      wrapped.forEach(line => {
+        if (y < 48) {
+          pages.push(current);
+          current = [];
+          y = top;
+        }
+        current.push({ text: line, y });
+        y -= lineH;
+      });
+      pages.push(current);
+      const objects = [];
+      const add = obj => { objects.push(obj); return objects.length; };
+      const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+      const pageIds = [];
+      pages.forEach((page, idx) => {
+        const stream = [
+          "BT",
+          "/F1 11 Tf",
+          "44 810 Td",
+          `(${pdfEscape("Reporte de evaluacion RA")}) Tj`,
+          "ET",
+          "BT",
+          "/F1 10 Tf"
+        ];
+        page.forEach(row => {
+          stream.push(`1 0 0 1 ${marginX} ${row.y} Tm (${pdfEscape(row.text)}) Tj`);
+        });
+        stream.push("ET");
+        const content = stream.join("\n");
+        const contentId = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        const pageId = add(`<< /Type /Page /Parent 0 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+        pageIds.push(pageId);
+      });
+      const pagesId = add(`<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`);
+      pageIds.forEach(id => {
+        objects[id - 1] = objects[id - 1].replace("/Parent 0 0 R", `/Parent ${pagesId} 0 R`);
+      });
+      const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      objects.forEach((obj, i) => {
+        offsets.push(pdf.length);
+        pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+      });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(off => { pdf += `${String(off).padStart(10, "0")} 00000 n \n`; });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return pdf;
+    }
+
+    init();
+  </script>
+</body>
+</html>
